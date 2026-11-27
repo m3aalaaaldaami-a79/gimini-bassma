@@ -1,0 +1,2188 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>مختبر الأسرة للتحليلات المرضية — نظام الحضور والانصراف الموثّق</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    :root {
+      --font-sans: 'Segoe UI', 'Tajawal', 'Cairo', 'Inter', system-ui, -apple-system, sans-serif;
+    }
+    body {
+      font-family: var(--font-sans);
+      background-color: #f1f5f9;
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    .camera-mirror {
+      transform: scaleX(-1);
+    }
+    @keyframes pulse-ring {
+      0% { transform: scale(0.95); opacity: 0.7; }
+      70% { transform: scale(1.08); opacity: 0; }
+      100% { transform: scale(1.08); opacity: 0; }
+    }
+    .pulse-dot::after {
+      content: '';
+      position: absolute;
+      inset: -4px;
+      border-radius: 9999px;
+      border: 2px solid currentColor;
+      animation: pulse-ring 1.8s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+    }
+    .glass-card {
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(10px);
+    }
+    .flash-overlay {
+      animation: camera-flash 0.35s ease-out forwards;
+    }
+    @keyframes camera-flash {
+      0% { opacity: 0.95; }
+      100% { opacity: 0; }
+    }
+    /* Custom scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-100 text-slate-900">
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="fixed top-4 left-1/2 -translate-x-1/2 z-[100] flex flex-col gap-2 w-[92%] max-w-md pointer-events-none"></div>
+
+  <!-- Top Header -->
+  <header class="bg-gradient-to-l from-slate-900 via-teal-950 to-slate-900 text-white shadow-lg sticky top-0 z-40 border-b border-teal-800/60">
+    <div class="max-w-6xl mx-auto px-3 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <!-- Brand -->
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-teal-400 to-emerald-600 flex items-center justify-center shadow-lg shadow-teal-900/40 shrink-0">
+          <svg class="w-6 h-6 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M6 18h8"/>
+            <path d="M3 22h18"/>
+            <path d="M14 22a7 7 0 1 0 0-14h-1"/>
+            <path d="M9 14h2"/>
+            <path d="M9 12a2 2 0 0 1-2-2V6h6v4a2 2 0 0 1-2 2Z"/>
+            <path d="M12 6V3a1 1 0 0 0-1-1H9a1 1 0 0 0-1 1v3"/>
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <h1 id="headerLabName" class="text-base sm:text-lg font-extrabold tracking-tight truncate">مختبر الأسرة للتحليلات المرضية</h1>
+          <p class="text-[11px] sm:text-xs text-teal-300/90 flex items-center gap-1.5">
+            <i data-lucide="shield-check" class="w-3.5 h-3.5 shrink-0"></i>
+            <span>نظام الحضور والانصراف الموثّق — توقيت بغداد العالمي</span>
+          </p>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <nav class="flex items-center gap-1.5 bg-slate-800/70 p-1 rounded-xl border border-slate-700/70 w-full sm:w-auto justify-between sm:justify-end">
+        <button id="navBtnCheck" type="button" data-tab="check" class="nav-tab flex-1 sm:flex-initial flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all bg-teal-600 text-white shadow">
+          <i data-lucide="camera" class="w-4 h-4"></i>
+          <span>تسجيل الدوام</span>
+        </button>
+        <button id="navBtnToday" type="button" data-tab="today" class="nav-tab flex-1 sm:flex-initial flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all text-slate-300 hover:text-white hover:bg-slate-700/60">
+          <i data-lucide="clipboard-list" class="w-4 h-4"></i>
+          <span>سجل اليوم</span>
+          <span id="todayCountBadge" class="bg-slate-700 text-teal-300 text-[11px] px-1.5 py-0.5 rounded-full tabular-nums">0</span>
+        </button>
+        <button id="navBtnAdmin" type="button" data-tab="admin" class="nav-tab flex-1 sm:flex-initial flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all text-slate-300 hover:text-white hover:bg-slate-700/60">
+          <i data-lucide="lock" class="w-4 h-4"></i>
+          <span>لوحة المدير</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-5">
+
+    <!-- Baghdad World Clock Banner (Always Visible & Tamper-Proof) -->
+    <section class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-900 via-slate-800 to-teal-950 text-white shadow-xl border border-slate-700/80 p-4 sm:p-6">
+      <div class="absolute -left-16 -top-16 w-56 h-56 rounded-full bg-teal-500/10 blur-3xl pointer-events-none"></div>
+      <div class="absolute -right-16 -bottom-16 w-56 h-56 rounded-full bg-emerald-500/10 blur-3xl pointer-events-none"></div>
+
+      <div class="relative z-10 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <!-- Clock Display -->
+        <div class="space-y-1.5">
+          <div class="flex flex-wrap items-center gap-2">
+            <span id="syncStatusPill" class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold bg-amber-500/20 text-amber-300 border border-amber-400/30">
+              <span class="relative w-2 h-2 rounded-full bg-amber-400 pulse-dot"></span>
+              <span id="syncStatusText">جارٍ المزامنة مع الساعة العالمية لبغداد...</span>
+            </span>
+            <span id="timeSourceBadge" class="text-[11px] text-slate-400 bg-slate-800/90 px-2.5 py-1 rounded-full border border-slate-700 hidden"></span>
+          </div>
+
+          <div class="flex items-baseline gap-3 flex-wrap">
+            <div id="baghdadTimeDisplay" class="text-4xl sm:text-5xl md:text-6xl font-black tracking-tight tabular-nums text-white" dir="ltr">--:--:--</div>
+            <span id="baghdadPeriodDisplay" class="text-lg sm:text-xl font-bold text-teal-300"></span>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs sm:text-sm text-slate-300">
+            <span class="font-semibold flex items-center gap-1.5">
+              <i data-lucide="calendar" class="w-4 h-4 text-teal-400 shrink-0"></i>
+              <span id="baghdadDateDisplay">جاري التحقق من التاريخ العالمي...</span>
+            </span>
+            <span class="text-slate-500 hidden sm:inline">•</span>
+            <span class="text-teal-300/90 font-medium">توقيت بغداد الرسمي (Asia/Baghdad • UTC+03:00)</span>
+          </div>
+        </div>
+
+        <!-- Security Controls & Status -->
+        <div class="flex flex-col sm:flex-row lg:flex-col items-stretch sm:items-center lg:items-end gap-2.5 shrink-0">
+          <button id="btnResyncClock" type="button" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-500 active:scale-[0.98] text-white text-xs sm:text-sm font-bold shadow-lg shadow-teal-950/50 transition-all">
+            <i data-lucide="refresh-cw" id="resyncIcon" class="w-4 h-4"></i>
+            <span>تحديث الساعة العالمية</span>
+          </button>
+          <div class="flex items-center gap-2 text-[11px] text-slate-300 bg-slate-900/60 px-3 py-1.5 rounded-xl border border-slate-700/80">
+            <i data-lucide="shield-check" class="w-3.5 h-3.5 text-emerald-400 shrink-0"></i>
+            <span>وقت الهاتف معزول تماماً ولا يُعتمد في التسجيل</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Device Clock Tamper Alert (Hidden unless mismatch > 60s) -->
+      <div id="tamperAlertBox" class="hidden mt-4 p-3 rounded-2xl bg-amber-500/15 border border-amber-400/40 text-amber-200 text-xs sm:text-sm flex items-start gap-2.5">
+        <i data-lucide="alert-triangle" class="w-5 h-5 text-amber-400 shrink-0 mt-0.5"></i>
+        <div>
+          <span class="font-bold text-amber-100">تم رصد اختلاف في ساعة الجهاز:</span>
+          <span id="tamperAlertDetails"></span>
+          <span> — تم تجاهل ساعة الجهاز بالكامل والاعتماد الحصري على خادم بغداد العالمي.</span>
+        </div>
+      </div>
+
+      <!-- Offline Lock Banner (Shown when world clock cannot be reached) -->
+      <div id="offlineLockBox" class="hidden mt-4 p-3.5 rounded-2xl bg-rose-500/20 border border-rose-400/50 text-rose-100 text-xs sm:text-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex items-start gap-2.5">
+          <i data-lucide="shield-alert" class="w-5 h-5 text-rose-300 shrink-0 mt-0.5"></i>
+          <div>
+            <p class="font-bold">التسجيل مقفول أمنياً لحماية دقة التوقيت!</p>
+            <p class="text-rose-200/90 text-xs mt-0.5">تعذّر الاتصال بخوادم الساعة العالمية لمدينة بغداد. لا يُسمح بالاعتماد على وقت الهاتف؛ يرجى التأكد من اتصال الإنترنت ثم الضغط على «تحديث الساعة العالمية».</p>
+          </div>
+        </div>
+        <button id="btnRetrySyncBanner" type="button" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs shrink-0 transition">
+          إعادة المحاولة الآن
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 1: CHECK-IN / CHECK-OUT ==================== -->
+    <section id="tabCheck" class="space-y-5">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+        <!-- Employee Selector Column -->
+        <div class="lg:col-span-7 bg-white rounded-3xl shadow-sm border border-slate-200/90 p-4 sm:p-5 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="text-base sm:text-lg font-extrabold text-slate-900 flex items-center gap-2">
+                <i data-lucide="users" class="w-5 h-5 text-teal-600"></i>
+                <span>1. اختر اسم الموظف</span>
+              </h2>
+              <p class="text-xs text-slate-500 mt-0.5">اضغط على اسمك ليتم تفعيل زر الحضور أو الانصراف المناسب لحالتك تلقائياً</p>
+            </div>
+            <div class="relative w-full sm:w-52">
+              <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+              <input id="employeeSearchInput" type="text" placeholder="ابحث عن موظف..." class="w-full pr-9 pl-3 py-2 text-xs sm:text-sm rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 outline-none transition">
+            </div>
+          </div>
+
+          <div id="employeeCardsGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <!-- Selected Employee Action Station -->
+        <div class="lg:col-span-5 bg-white rounded-3xl shadow-sm border border-slate-200/90 p-5 space-y-4 sticky top-24">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+            <h2 class="text-base sm:text-lg font-extrabold text-slate-900 flex items-center gap-2">
+              <i data-lucide="fingerprint" class="w-5 h-5 text-teal-600"></i>
+              <span>2. توثيق الحركة بالسيلفي</span>
+            </h2>
+            <span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">واتساب المدير مفعّل</span>
+          </div>
+
+          <!-- Empty State (No employee selected) -->
+          <div id="actionEmptyState" class="py-8 text-center space-y-3">
+            <div class="w-16 h-16 mx-auto rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center">
+              <i data-lucide="user-check" class="w-8 h-8"></i>
+            </div>
+            <div>
+              <p class="font-bold text-slate-700 text-sm">لم يتم اختيار موظف بعد</p>
+              <p class="text-xs text-slate-500 mt-1">اختر اسم الموظف من القائمة لبدء تسجيل الحضور أو الانصراف بالكاميرا الأمامية</p>
+            </div>
+          </div>
+
+          <!-- Active Employee Action Card -->
+          <div id="actionActiveCard" class="hidden space-y-4">
+            <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-center justify-between gap-3">
+              <div class="flex items-center gap-3 min-w-0">
+                <div id="selectedEmpAvatar" class="w-12 h-12 rounded-2xl bg-teal-600 text-white font-black text-lg flex items-center justify-center shrink-0 shadow-sm"></div>
+                <div class="min-w-0">
+                  <h3 id="selectedEmpName" class="font-extrabold text-slate-900 text-base truncate"></h3>
+                  <p id="selectedEmpRole" class="text-xs text-slate-500 truncate"></p>
+                </div>
+              </div>
+              <span id="selectedEmpStatusBadge" class="shrink-0 text-xs font-bold px-3 py-1 rounded-full"></span>
+            </div>
+
+            <!-- Active Shift Live Timer (Only when checked in) -->
+            <div id="activeShiftInfoBox" class="hidden p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200/80 text-emerald-900 text-xs space-y-1">
+              <div class="flex items-center justify-between">
+                <span class="font-semibold text-emerald-700">وقت تسجيل الحضور الموثق:</span>
+                <span id="activeCheckInTimeText" class="font-extrabold tabular-nums"></span>
+              </div>
+              <div class="flex items-center justify-between">
+                <span class="font-semibold text-emerald-700">مدة الدوام الحالية:</span>
+                <span id="activeShiftDurationText" class="font-extrabold tabular-nums text-emerald-800"></span>
+              </div>
+            </div>
+
+            <!-- Optional Note -->
+            <div>
+              <label for="attendanceNoteInput" class="block text-xs font-bold text-slate-600 mb-1">ملاحظة اختيارية (مثلاً: وردية صباحية / مسائية)</label>
+              <input id="attendanceNoteInput" type="text" placeholder="اكتب ملاحظة إن وجدت..." class="w-full px-3.5 py-2.5 text-xs sm:text-sm rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 outline-none transition">
+            </div>
+
+            <!-- Action Buttons (Smart Anti-Error Toggle) -->
+            <div class="grid grid-cols-1 gap-3 pt-1">
+              <button id="btnStartCheckIn" type="button" class="w-full py-4 px-5 rounded-2xl bg-gradient-to-l from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 active:scale-[0.99] disabled:opacity-40 disabled:cursor-not-allowed text-white font-extrabold text-base shadow-lg shadow-emerald-600/25 flex items-center justify-center gap-2.5 transition-all">
+                <i data-lucide="camera" class="w-5 h-5"></i>
+                <span>تسجيل حضور الآن (سيلفي فوري)</span>
+              </button>
+
+              <button id="btnStartCheckOut" type="button" class="w-full py-4 px-5 rounded-2xl bg-gradient-to-l from-rose-600 to-red-600 hover:from-rose-500 hover:to-red-500 active:scale-[0.99] disabled:opacity-40 disabled:cursor-not-allowed text-white font-extrabold text-base shadow-lg shadow-rose-600/25 flex items-center justify-center gap-2.5 transition-all">
+                <i data-lucide="log-out" class="w-5 h-5"></i>
+                <span>تسجيل انصراف الآن (سيلفي فوري)</span>
+              </button>
+            </div>
+
+            <!-- WhatsApp Target Info -->
+            <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200/70 text-[11px] text-slate-600 space-y-1">
+              <div class="flex items-center gap-1.5 font-bold text-slate-700">
+                <i data-lucide="send" class="w-3.5 h-3.5 text-emerald-600"></i>
+                <span>الإرسال التوثيقي المباشر:</span>
+              </div>
+              <p>يتم فتح الكاميرا الأمامية فوراً، ختم الصورة بتوقيت وتاريخ بغداد العالمي، وتجهيزها للإرسال المباشر إلى واتساب المدير (<span id="actionManagerPhoneDisplay" class="font-bold text-slate-800 tabular-nums" dir="ltr">+9647830697575</span>).</p>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: TODAY'S LOG ==================== -->
+    <section id="tabToday" class="hidden space-y-5">
+      <!-- KPI Cards -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div class="bg-white rounded-2xl p-4 border border-slate-200/90 shadow-sm">
+          <p class="text-xs font-bold text-slate-500">داخل الدوام الآن</p>
+          <p id="kpiInNow" class="text-2xl sm:text-3xl font-black text-emerald-600 mt-1 tabular-nums">0</p>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-slate-200/90 shadow-sm">
+          <p class="text-xs font-bold text-slate-500">إجمالي حركات اليوم</p>
+          <p id="kpiTotalToday" class="text-2xl sm:text-3xl font-black text-slate-900 mt-1 tabular-nums">0</p>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-slate-200/90 shadow-sm">
+          <p class="text-xs font-bold text-slate-500">المتأخرون اليوم</p>
+          <p id="kpiLateToday" class="text-2xl sm:text-3xl font-black text-amber-600 mt-1 tabular-nums">0</p>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-slate-200/90 shadow-sm">
+          <p class="text-xs font-bold text-slate-500">أنهوا الدوام (انصراف)</p>
+          <p id="kpiCompletedToday" class="text-2xl sm:text-3xl font-black text-teal-600 mt-1 tabular-nums">0</p>
+        </div>
+      </div>
+
+      <!-- Today's Table Card -->
+      <div class="bg-white rounded-3xl shadow-sm border border-slate-200/90 overflow-hidden">
+        <div class="p-4 sm:p-5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base sm:text-lg font-extrabold text-slate-900">سجل الحضور والانصراف لليوم</h2>
+            <p id="todayLogSubtitle" class="text-xs text-slate-500 mt-0.5">مرتّب من الأحدث إلى الأقدم حسب توقيت بغداد العالمي</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="btnSendDailySummaryWA" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-sm transition">
+              <i data-lucide="message-circle" class="w-4 h-4"></i>
+              <span>إرسال ملخص اليوم لواتساب المدير</span>
+            </button>
+          </div>
+        </div>
+
+        <div id="todayEmptyState" class="py-12 text-center px-4 space-y-2">
+          <div class="w-14 h-14 mx-auto rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center">
+            <i data-lucide="clock" class="w-7 h-7"></i>
+          </div>
+          <p class="font-bold text-slate-700 text-sm">لا توجد حركات مسجّلة اليوم بعد</p>
+          <p class="text-xs text-slate-500">ستظهر هنا جميع حركات الحضور والانصراف وصور السيلفي المختومة فور تسجيلها</p>
+        </div>
+
+        <div id="todayTableWrapper" class="hidden overflow-x-auto">
+          <table class="w-full text-right text-xs sm:text-sm">
+            <thead class="bg-slate-50 text-slate-600 font-bold border-b border-slate-200">
+              <tr>
+                <th class="py-3 px-4">الصورة المختومة</th>
+                <th class="py-3 px-4">الموظف</th>
+                <th class="py-3 px-4">الحركة</th>
+                <th class="py-3 px-4">وقت بغداد</th>
+                <th class="py-3 px-4">الحالة / المدة</th>
+                <th class="py-3 px-4">كود التحقق</th>
+                <th class="py-3 px-4">إجراء</th>
+              </tr>
+            </thead>
+            <tbody id="todayTableBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: ADMIN PANEL ==================== -->
+    <section id="tabAdmin" class="hidden space-y-5">
+
+      <!-- Admin PIN Lock Screen -->
+      <div id="adminLockScreen" class="max-w-md mx-auto bg-white rounded-3xl shadow-sm border border-slate-200/90 p-6 sm:p-8 text-center space-y-5">
+        <div class="w-16 h-16 mx-auto rounded-2xl bg-slate-900 text-teal-400 flex items-center justify-center shadow-lg">
+          <i data-lucide="lock" class="w-8 h-8"></i>
+        </div>
+        <div>
+          <h2 class="text-lg font-extrabold text-slate-900">لوحة إدارة مختبر الأسرة</h2>
+          <p class="text-xs text-slate-500 mt-1">أدخل الرمز السري للمدير لإدارة الموظفين والإعدادات والأرشيف (الرمز الافتراضي: <span class="font-bold text-slate-700 tabular-nums">1234</span>)</p>
+        </div>
+        <form id="adminPinForm" class="space-y-3">
+          <input id="adminPinInput" type="password" inputmode="numeric" maxlength="10" placeholder="أدخل الرمز السري..." class="w-full text-center tracking-[0.4em] font-black text-xl py-3 px-4 rounded-2xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-teal-600 focus:ring-2 focus:ring-teal-500/20 outline-none">
+          <button type="submit" class="w-full py-3 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm shadow transition">
+            فتح لوحة المدير
+          </button>
+        </form>
+      </div>
+
+      <!-- Admin Unlocked Content -->
+      <div id="adminUnlockedContent" class="hidden space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-slate-200/90 shadow-sm">
+          <div class="flex items-center gap-2.5">
+            <span class="w-9 h-9 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center">
+              <i data-lucide="settings" class="w-5 h-5"></i>
+            </span>
+            <div>
+              <h2 class="font-extrabold text-slate-900 text-sm sm:text-base">لوحة تحكم المدير مفعّلة</h2>
+              <p class="text-[11px] text-slate-500">إدارة الكادر، رقم واتساب المدير، مواعيد الدوام، وتصدير السجلات</p>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="btnDownloadAppHtml" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-800 text-xs font-bold border border-teal-200 transition">
+              <i data-lucide="download" class="w-4 h-4"></i>
+              <span>تنزيل التطبيق (HTML)</span>
+            </button>
+            <button id="btnLockAdmin" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
+              <i data-lucide="lock" class="w-4 h-4"></i>
+              <span>قفل اللوحة</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <!-- Manage Employees -->
+          <div class="lg:col-span-7 bg-white rounded-3xl shadow-sm border border-slate-200/90 p-5 space-y-4">
+            <h3 class="font-extrabold text-slate-900 text-base flex items-center gap-2">
+              <i data-lucide="user-plus" class="w-5 h-5 text-teal-600"></i>
+              <span>إدارة موظفي المختبر</span>
+            </h3>
+
+            <form id="addEmployeeForm" class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+              <input id="newEmpName" type="text" required placeholder="اسم الموظف الكامل" class="sm:col-span-5 px-3.5 py-2.5 text-xs sm:text-sm rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-teal-500 outline-none">
+              <input id="newEmpRole" type="text" required placeholder="الوظيفة (مثلاً: محلل مختبر)" class="sm:col-span-4 px-3.5 py-2.5 text-xs sm:text-sm rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-teal-500 outline-none">
+              <button type="submit" class="sm:col-span-3 py-2.5 px-4 rounded-xl bg-teal-600 hover:bg-teal-500 text-white font-bold text-xs sm:text-sm transition">
+                + إضافة موظف
+              </button>
+            </form>
+
+            <div id="adminEmployeesList" class="divide-y divide-slate-100 border border-slate-100 rounded-2xl overflow-hidden"></div>
+          </div>
+
+          <!-- Lab & WhatsApp Settings -->
+          <div class="lg:col-span-5 bg-white rounded-3xl shadow-sm border border-slate-200/90 p-5 space-y-4">
+            <h3 class="font-extrabold text-slate-900 text-base flex items-center gap-2">
+              <i data-lucide="sliders" class="w-5 h-5 text-teal-600"></i>
+              <span>إعدادات المختبر والواتساب</span>
+            </h3>
+
+            <form id="settingsForm" class="space-y-3">
+              <div>
+                <label for="settingLabName" class="block text-xs font-bold text-slate-600 mb-1">اسم المختبر (يظهر على الختم والرسالة)</label>
+                <input id="settingLabName" type="text" required class="w-full px-3.5 py-2.5 text-xs sm:text-sm rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-teal-500 outline-none">
+              </div>
+
+              <div>
+                <label for="settingManagerPhone" class="block text-xs font-bold text-slate-600 mb-1">رقم واتساب المدير (مع مفتاح الدولة)</label>
+                <input id="settingManagerPhone" type="text" dir="ltr" required class="w-full px-3.5 py-2.5 text-xs sm:text-sm rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-teal-500 outline-none text-left tabular-nums">
+              </div>
+
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label for="settingShiftStart" class="block text-xs font-bold text-slate-600 mb-1">بداية الدوام الرسمي</label>
+                  <input id="settingShiftStart" type="time" required class="w-full px-3 py-2.5 text-xs sm:text-sm rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-teal-500 outline-none tabular-nums">
+                </div>
+                <div>
+                  <label for="settingGraceMins" class="block text-xs font-bold text-slate-600 mb-1">سماحية التأخير (دقيقة)</label>
+                  <input id="settingGraceMins" type="number" min="0" max="120" required class="w-full px-3 py-2.5 text-xs sm:text-sm rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-teal-500 outline-none tabular-nums">
+                </div>
+              </div>
+
+              <div>
+                <label for="settingAdminPin" class="block text-xs font-bold text-slate-600 mb-1">تغيير الرمز السري للمدير</label>
+                <input id="settingAdminPin" type="text" inputmode="numeric" minlength="4" maxlength="10" required class="w-full px-3.5 py-2.5 text-xs sm:text-sm rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-teal-500 outline-none tabular-nums">
+              </div>
+
+              <button type="submit" class="w-full py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs sm:text-sm transition">
+                حفظ الإعدادات
+              </button>
+            </form>
+          </div>
+        </div>
+
+        <!-- Full Archive & Export -->
+        <div class="bg-white rounded-3xl shadow-sm border border-slate-200/90 p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 class="font-extrabold text-slate-900 text-base flex items-center gap-2">
+                <i data-lucide="database" class="w-5 h-5 text-teal-600"></i>
+                <span>الأرشيف الكامل والتصدير</span>
+              </h3>
+              <p class="text-xs text-slate-500 mt-0.5">تصدير سجل الحضور لبرنامج Excel أو أخذ نسخة احتياطية</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button id="btnExportCsv" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition">
+                <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+                <span>تصدير Excel (CSV)</span>
+              </button>
+              <button id="btnBackupJson" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold transition">
+                <i data-lucide="hard-drive-download" class="w-4 h-4"></i>
+                <span>نسخة احتياطية JSON</span>
+              </button>
+              <label class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer transition">
+                <i data-lucide="upload" class="w-4 h-4"></i>
+                <span>استعادة نسخة</span>
+                <input id="restoreJsonInput" type="file" accept=".json" class="hidden">
+              </label>
+            </div>
+          </div>
+
+          <!-- Archive Filter -->
+          <div class="flex flex-wrap items-center gap-2.5">
+            <select id="archiveEmpFilter" class="px-3 py-2 text-xs sm:text-sm rounded-xl border border-slate-200 bg-slate-50 outline-none">
+              <option value="all">جميع الموظفين</option>
+            </select>
+            <input id="archiveDateFilter" type="date" class="px-3 py-2 text-xs sm:text-sm rounded-xl border border-slate-200 bg-slate-50 outline-none">
+            <button id="btnClearArchiveFilters" type="button" class="px-3 py-2 text-xs font-bold text-slate-600 hover:text-slate-900 bg-slate-100 rounded-xl">
+              إظهار الكل
+            </button>
+          </div>
+
+          <div id="archiveTableWrapper" class="overflow-x-auto border border-slate-100 rounded-2xl">
+            <table class="w-full text-right text-xs sm:text-sm">
+              <thead class="bg-slate-50 text-slate-600 font-bold border-b border-slate-200">
+                <tr>
+                  <th class="py-3 px-3">التاريخ (بغداد)</th>
+                  <th class="py-3 px-3">الموظف</th>
+                  <th class="py-3 px-3">الحركة</th>
+                  <th class="py-3 px-3">الوقت العالمي</th>
+                  <th class="py-3 px-3">المدة / الملاحظة</th>
+                  <th class="py-3 px-3">الكود</th>
+                  <th class="py-3 px-3">الصورة</th>
+                </tr>
+              </thead>
+              <tbody id="archiveTableBody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== MODAL 1: LIVE FRONT CAMERA SELFIE ==================== -->
+  <div id="cameraModal" class="hidden fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5">
+    <div class="bg-slate-900 text-white rounded-3xl w-full max-w-lg overflow-hidden shadow-2xl border border-slate-700/80 flex flex-col max-h-[95vh]">
+      <!-- Modal Header -->
+      <div class="px-4 py-3.5 bg-slate-900 border-b border-slate-800 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span id="camActionBadge" class="px-2.5 py-1 rounded-full text-xs font-extrabold shrink-0"></span>
+          <span id="camEmpName" class="font-bold text-sm truncate"></span>
+        </div>
+        <button id="btnCloseCamera" type="button" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- Camera Viewport -->
+      <div class="relative bg-black aspect-[4/3] sm:aspect-[4/3] w-full overflow-hidden flex items-center justify-center">
+        <video id="cameraVideo" autoplay playsinline muted class="w-full h-full object-cover camera-mirror"></video>
+
+        <!-- Face Alignment Guide -->
+        <div id="cameraGuideOverlay" class="absolute inset-0 pointer-events-none flex flex-col items-center justify-center">
+          <div class="w-44 h-56 sm:w-52 sm:h-64 rounded-[50%] border-2 border-dashed border-teal-400/75 shadow-[0_0_0_9999px_rgba(0,0,0,0.28)]"></div>
+        </div>
+
+        <!-- Countdown Overlay -->
+        <div id="cameraCountdown" class="hidden absolute inset-0 bg-black/40 flex items-center justify-center pointer-events-none">
+          <span id="cameraCountdownNum" class="text-7xl font-black text-white drop-shadow-lg tabular-nums">3</span>
+        </div>
+
+        <!-- Flash Effect -->
+        <div id="cameraFlash" class="hidden absolute inset-0 bg-white pointer-events-none"></div>
+
+        <!-- Live Baghdad Watermark Preview Bar -->
+        <div class="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/90 via-black/60 to-transparent px-4 py-3 flex items-end justify-between gap-2 pointer-events-none">
+          <div class="text-right">
+            <p id="camLiveLabName" class="text-[11px] font-bold text-teal-300">مختبر الأسرة للتحليلات المرضية</p>
+            <p id="camLiveDate" class="text-[11px] text-slate-200"></p>
+          </div>
+          <div class="text-left" dir="ltr">
+            <p id="camLiveTime" class="text-lg font-black text-white tabular-nums">--:--:--</p>
+            <p class="text-[10px] text-emerald-300 font-bold">BAGHDAD WORLD CLOCK</p>
+          </div>
+        </div>
+
+        <!-- Camera Error State -->
+        <div id="cameraErrorBox" class="hidden absolute inset-0 bg-slate-900 p-6 flex flex-col items-center justify-center text-center space-y-3">
+          <div class="w-14 h-14 rounded-2xl bg-rose-500/20 text-rose-400 flex items-center justify-center">
+            <i data-lucide="camera-off" class="w-7 h-7"></i>
+          </div>
+          <h3 class="font-extrabold text-base text-white">تعذّر فتح الكاميرا الأمامية</h3>
+          <p id="cameraErrorText" class="text-xs text-slate-300 max-w-sm leading-relaxed"></p>
+          <button id="btnRetryCamera" type="button" class="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-bold transition">
+            إعادة محاولة فتح الكاميرا
+          </button>
+        </div>
+      </div>
+
+      <!-- Camera Controls -->
+      <div class="p-4 bg-slate-900 flex flex-col sm:flex-row items-center justify-between gap-3">
+        <label class="flex items-center gap-2 text-xs text-slate-300 cursor-pointer select-none">
+          <input id="chkCountdown" type="checkbox" class="w-4 h-4 accent-teal-500 rounded">
+          <span>عداد 3 ثوانٍ قبل الالتقاط</span>
+        </label>
+
+        <button id="btnCaptureSelfie" type="button" class="w-full sm:w-auto flex-1 sm:flex-initial px-6 py-3.5 rounded-2xl bg-gradient-to-l from-teal-500 to-emerald-500 hover:from-teal-400 hover:to-emerald-400 active:scale-[0.98] disabled:opacity-40 text-slate-950 font-black text-sm sm:text-base shadow-lg flex items-center justify-center gap-2 transition">
+          <i data-lucide="aperture" class="w-5 h-5"></i>
+          <span>التقاط السيلفي وتثبيت الوقت</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 2: STAMPED PHOTO & WHATSAPP DISPATCH ==================== -->
+  <div id="resultModal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
+    <div class="bg-white rounded-3xl w-full max-w-lg overflow-hidden shadow-2xl border border-slate-200 my-auto">
+      <div class="px-5 py-4 bg-gradient-to-l from-slate-900 to-teal-950 text-white flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <i data-lucide="check-circle-2" class="w-5 h-5 text-emerald-400"></i>
+          <h3 class="font-extrabold text-sm sm:text-base">تم التوثيق بنجاح — جاهز للإرسال لواتساب المدير</h3>
+        </div>
+        <button id="btnCloseResult" type="button" class="p-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white transition">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="p-4 sm:p-5 space-y-4">
+        <!-- Stamped Image Preview -->
+        <div class="rounded-2xl overflow-hidden border border-slate-200 bg-slate-900 shadow-inner">
+          <img id="stampedPhotoPreview" src="" alt="صورة السيلفي المختومة" class="w-full h-auto block">
+        </div>
+
+        <!-- Primary Dispatch Actions -->
+        <div class="space-y-2.5">
+          <button id="btnNativeShareWA" type="button" class="hidden w-full py-3.5 px-4 rounded-2xl bg-gradient-to-l from-emerald-600 to-green-600 hover:from-emerald-500 hover:to-green-500 text-white font-extrabold text-sm shadow-lg shadow-emerald-600/25 flex items-center justify-center gap-2 transition">
+            <i data-lucide="share-2" class="w-5 h-5"></i>
+            <span>مشاركة الصورة المختومة والنص مباشرة عبر واتساب</span>
+          </button>
+
+          <button id="btnSendDirectWA" type="button" class="w-full py-3.5 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-sm shadow-md flex items-center justify-center gap-2 transition">
+            <i data-lucide="message-circle" class="w-5 h-5"></i>
+            <span>فتح واتساب المدير (<span id="modalManagerPhone" dir="ltr">+9647830697575</span>) وحفظ الصورة</span>
+          </button>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <button id="btnDownloadStampedPhoto" type="button" class="py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs flex items-center justify-center gap-1.5 transition">
+              <i data-lucide="download" class="w-4 h-4 text-teal-600"></i>
+              <span>حفظ الصورة (PNG)</span>
+            </button>
+            <button id="btnCopyReportText" type="button" class="py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs flex items-center justify-center gap-1.5 transition">
+              <i data-lucide="copy" class="w-4 h-4 text-teal-600"></i>
+              <span>نسخ نص التقرير</span>
+            </button>
+          </div>
+        </div>
+
+        <p class="text-[11px] text-slate-500 text-center leading-relaxed">
+          عند الضغط على زر واتساب المدير، يتم تنزيل الصورة المختومة تلقائياً وفتح محادثة المدير مع التقرير الموثّق الجاهز للإرسال؛ فقط أرفق الصورة واضغط إرسال.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 3: PHOTO LIGHTBOX ==================== -->
+  <div id="lightboxModal" class="hidden fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="relative max-w-xl w-full bg-slate-900 rounded-3xl overflow-hidden border border-slate-700 shadow-2xl">
+      <div class="p-3.5 flex items-center justify-between border-b border-slate-800 text-white">
+        <span id="lightboxTitle" class="text-xs sm:text-sm font-bold truncate"></span>
+        <button id="btnCloseLightbox" type="button" class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <img id="lightboxImg" src="" alt="معاينة الصورة" class="w-full h-auto block max-h-[75vh] object-contain bg-black">
+      <div class="p-3 bg-slate-900 flex justify-end gap-2">
+        <button id="btnLightboxDownload" type="button" class="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-bold flex items-center gap-1.5">
+          <i data-lucide="download" class="w-4 h-4"></i>
+          <span>تحميل الصورة</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 4: CONFIRM DELETE ==================== -->
+  <div id="confirmModal" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-slate-200 space-y-4 text-center">
+      <div class="w-12 h-12 mx-auto rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center">
+        <i data-lucide="trash-2" class="w-6 h-6"></i>
+      </div>
+      <div>
+        <h3 class="font-extrabold text-slate-900 text-base">تأكيد الحذف</h3>
+        <p id="confirmModalText" class="text-xs text-slate-600 mt-1"></p>
+      </div>
+      <div class="grid grid-cols-2 gap-2.5 pt-1">
+        <button id="btnConfirmCancel" type="button" class="py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition">إلغاء</button>
+        <button id="btnConfirmProceed" type="button" class="py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs transition">تأكيد الحذف</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Offscreen Canvas for Watermarking -->
+  <canvas id="stampCanvas" class="hidden"></canvas>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* ==================== CONSTANTS & STORAGE ==================== */
+      const STORAGE_KEYS = {
+        SETTINGS: 'alusra_att_settings_v1',
+        EMPLOYEES: 'alusra_att_employees_v1',
+        RECORDS: 'alusra_att_records_v1'
+      };
+
+      const DEFAULT_SETTINGS = {
+        labName: 'مختبر الأسرة للتحليلات المرضية',
+        managerPhone: '+9647830697575',
+        shiftStart: '08:00',
+        graceMinutes: 15,
+        adminPin: '1234'
+      };
+
+      const DEFAULT_EMPLOYEES = [
+        { id: 'emp_1', name: 'كادر المختبر 1 (تجريبي)', role: 'محلل مختبر سريري' },
+        { id: 'emp_2', name: 'كادر المختبر 2 (تجريبي)', role: 'فني سحب دم وعينات' },
+        { id: 'emp_3', name: 'كادر المختبر 3 (تجريبي)', role: 'الاستقبال وتسليم النتائج' }
+      ];
+
+      /* Baghdad World Clock Redundant HTTPS Endpoints (UTC+03:00, No DST) */
+      const BAGHDAD_OFFSET_MS = 3 * 60 * 60 * 1000;
+      const TIME_SERVERS = [
+        {
+          name: 'TimeAPI World (Baghdad)',
+          url: 'https://gateway.timeapi.world/timezone/Asia/Baghdad',
+          parse: (data) => {
+            if (typeof data.unixtime === 'number') return data.unixtime * 1000;
+            if (data.utc_datetime) return Date.parse(data.utc_datetime);
+            if (data.datetime) return Date.parse(data.datetime);
+            return NaN;
+          }
+        },
+        {
+          name: 'TimeAPI.io (Baghdad)',
+          url: 'https://timeapi.io/api/time/current/zone?timeZone=Asia/Baghdad',
+          parse: (data) => {
+            if (data.dateTime) {
+              // dateTime from timeapi.io is Baghdad local time without offset; append +03:00
+              const iso = data.dateTime.endsWith('Z') || /[+-]\d\d:\d\d$/.test(data.dateTime)
+                ? data.dateTime
+                : data.dateTime + '+03:00';
+              return Date.parse(iso);
+            }
+            return NaN;
+          }
+        },
+        {
+          name: 'TimeAPI.io Mirror (Baghdad)',
+          url: 'https://www.timeapi.io/api/Time/current/zone?timeZone=Asia/Baghdad',
+          parse: (data) => {
+            if (data.dateTime) {
+              const iso = data.dateTime.endsWith('Z') || /[+-]\d\d:\d\d$/.test(data.dateTime)
+                ? data.dateTime
+                : data.dateTime + '+03:00';
+              return Date.parse(iso);
+            }
+            return NaN;
+          }
+        }
+      ];
+
+      /* ==================== STATE ==================== */
+      const state = {
+        settings: loadStorage(STORAGE_KEYS.SETTINGS, DEFAULT_SETTINGS),
+        employees: loadStorage(STORAGE_KEYS.EMPLOYEES, DEFAULT_EMPLOYEES),
+        records: loadStorage(STORAGE_KEYS.RECORDS, []),
+        selectedEmployeeId: null,
+        activeTab: 'check',
+        adminUnlocked: false,
+
+        // Anti-tamper Baghdad World Clock state (monotonic performance.now anchored)
+        clock: {
+          synced: false,
+          syncing: false,
+          serverUtcMs: 0,
+          syncPerfMs: 0,
+          sourceName: '',
+          deviceDriftSec: 0,
+          tamperDetected: false
+        },
+
+        // Active capture flow
+        camera: {
+          stream: null,
+          pendingAction: null, // 'in' | 'out'
+          countdownTimer: null
+        },
+
+        // Last generated stamped photo & report
+        lastCapture: null,
+        pendingConfirmCallback: null,
+        lightboxData: null
+      };
+
+      /* ==================== SAFE STORAGE HELPERS ==================== */
+      function loadStorage(key, fallback) {
+        try {
+          const raw = localStorage.getItem(key);
+          if (!raw) return JSON.parse(JSON.stringify(fallback));
+          const parsed = JSON.parse(raw);
+          if (typeof fallback === 'object' && !Array.isArray(fallback)) {
+            return Object.assign({}, fallback, parsed);
+          }
+          return Array.isArray(parsed) ? parsed : JSON.parse(JSON.stringify(fallback));
+        } catch (err) {
+          return JSON.parse(JSON.stringify(fallback));
+        }
+      }
+
+      function saveStorage(key, value) {
+        try {
+          localStorage.setItem(key, JSON.stringify(value));
+          return true;
+        } catch (err) {
+          // If quota exceeded due to stored thumbnails, trim older thumbnails
+          if (key === STORAGE_KEYS.RECORDS && Array.isArray(value) && value.length > 15) {
+            const trimmed = value.map((rec, idx) => idx >= 15 ? Object.assign({}, rec, { photoThumb: '' }) : rec);
+            try {
+              localStorage.setItem(key, JSON.stringify(trimmed));
+              return true;
+            } catch (e2) {
+              return false;
+            }
+          }
+          return false;
+        }
+      }
+
+      /* ==================== BAGHDAD WORLD CLOCK ENGINE ==================== */
+      async function fetchWithTimeout(url, timeoutMs) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), timeoutMs);
+        try {
+          const t0 = performance.now();
+          const response = await fetch(url, { cache: 'no-store', signal: controller.signal });
+          const t1 = performance.now();
+          if (!response.ok) throw new Error('HTTP ' + response.status);
+          const data = await response.json();
+          return { data, rttMs: t1 - t0, endPerf: t1 };
+        } finally {
+          clearTimeout(timer);
+        }
+      }
+
+      async function syncBaghdadWorldClock(silent) {
+        if (state.clock.syncing) return state.clock.synced;
+        state.clock.syncing = true;
+        updateSyncUI();
+
+        for (let i = 0; i < TIME_SERVERS.length; i++) {
+          const srv = TIME_SERVERS[i];
+          try {
+            const res = await fetchWithTimeout(srv.url, 5500);
+            const utcMs = srv.parse(res.data);
+            if (!Number.isFinite(utcMs) || utcMs < 1700000000000) continue;
+
+            // Compensate half round-trip latency and anchor to monotonic performance.now()
+            const compensatedUtcMs = Math.round(utcMs + res.rttMs / 2);
+            state.clock.serverUtcMs = compensatedUtcMs;
+            state.clock.syncPerfMs = res.endPerf;
+            state.clock.synced = true;
+            state.clock.sourceName = srv.name;
+
+            // Compare against device clock to detect tampering (never use device clock!)
+            const driftSec = Math.round((Date.now() - compensatedUtcMs) / 1000);
+            state.clock.deviceDriftSec = driftSec;
+            state.clock.tamperDetected = Math.abs(driftSec) > 60;
+
+            state.clock.syncing = false;
+            updateSyncUI();
+            renderClockTick();
+            renderEmployeeActionPanel();
+            if (!silent) showToast('تمت المزامنة بنجاح مع ساعة بغداد العالمية', 'success');
+            return true;
+          } catch (err) {
+            // Try next redundant server
+          }
+        }
+
+        state.clock.syncing = false;
+        updateSyncUI();
+        renderEmployeeActionPanel();
+        if (!silent) showToast('تعذّر الاتصال بخوادم ساعة بغداد العالمية. تحقق من الإنترنت.', 'error');
+        return false;
+      }
+
+      function getCurrentBaghdadUtcMs() {
+        if (!state.clock.synced) return null;
+        return Math.round(state.clock.serverUtcMs + (performance.now() - state.clock.syncPerfMs));
+      }
+
+      function formatBaghdadParts(utcMs) {
+        // Baghdad is strictly UTC+03:00 all year (no DST). Compute via UTC methods on shifted timestamp
+        // so browser timezone settings NEVER affect output!
+        const d = new Date(utcMs + BAGHDAD_OFFSET_MS);
+        const year = d.getUTCFullYear();
+        const month = d.getUTCMonth() + 1;
+        const day = d.getUTCDate();
+        const hours24 = d.getUTCHours();
+        const minutes = d.getUTCMinutes();
+        const seconds = d.getUTCSeconds();
+        const dow = d.getUTCDay();
+
+        const daysAr = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+        const monthsAr = ['كانون الثاني', 'شباط', 'آذار', 'نيسان', 'أيار', 'حزيران', 'تموز', 'آب', 'أيلول', 'تشرين الأول', 'تشرين الثاني', 'كانون الأول'];
+
+        const pad = (n) => String(n).padStart(2, '0');
+        const periodAr = hours24 >= 12 ? 'مساءً' : 'صباحاً';
+        const periodShort = hours24 >= 12 ? 'م' : 'ص';
+        const hours12 = hours24 % 12 || 12;
+
+        return {
+          isoDate: `${year}-${pad(month)}-${pad(day)}`,
+          displayDateAr: `${daysAr[dow]}، ${day} ${monthsAr[month - 1]} ${year}`,
+          shortDate: `${year}/${pad(month)}/${pad(day)}`,
+          time12: `${pad(hours12)}:${pad(minutes)}:${pad(seconds)}`,
+          time12Full: `${pad(hours12)}:${pad(minutes)}:${pad(seconds)} ${periodShort}`,
+          time24: `${pad(hours24)}:${pad(minutes)}:${pad(seconds)}`,
+          periodAr,
+          periodShort,
+          hours24,
+          minutes,
+          dayNameAr: daysAr[dow]
+        };
+      }
+
+      function formatDuration(ms) {
+        if (!Number.isFinite(ms) || ms < 0) return '0 دقيقة';
+        const totalMins = Math.floor(ms / 60000);
+        const hrs = Math.floor(totalMins / 60);
+        const mins = totalMins % 60;
+        if (hrs === 0) return `${mins} دقيقة`;
+        if (mins === 0) return `${hrs} ساعة`;
+        return `${hrs} ساعة و ${mins} دقيقة`;
+      }
+
+      function updateSyncUI() {
+        const pill = document.getElementById('syncStatusPill');
+        const txt = document.getElementById('syncStatusText');
+        const srcBadge = document.getElementById('timeSourceBadge');
+        const tamperBox = document.getElementById('tamperAlertBox');
+        const tamperDetails = document.getElementById('tamperAlertDetails');
+        const offlineBox = document.getElementById('offlineLockBox');
+        const resyncIcon = document.getElementById('resyncIcon');
+
+        if (state.clock.syncing) {
+          resyncIcon.classList.add('animate-spin');
+          pill.className = 'inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold bg-amber-500/20 text-amber-300 border border-amber-400/30';
+          txt.textContent = 'جارٍ المزامنة مع خادم بغداد العالمي...';
+          return;
+        }
+        resyncIcon.classList.remove('animate-spin');
+
+        if (state.clock.synced) {
+          pill.className = 'inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/40';
+          txt.textContent = 'متصل ومُوثّق — الساعة العالمية لبغداد';
+          srcBadge.textContent = 'المصدر: ' + state.clock.sourceName;
+          srcBadge.classList.remove('hidden');
+          offlineBox.classList.add('hidden');
+
+          if (state.clock.tamperDetected) {
+            const absMin = Math.round(Math.abs(state.clock.deviceDriftSec) / 60);
+            const dirLabel = state.clock.deviceDriftSec > 0 ? 'متقدمة' : 'متأخرة';
+            tamperDetails.textContent = `ساعة هذا الجهاز ${dirLabel} عن توقيت بغداد بمقدار ${absMin} دقيقة تقريباً`;
+            tamperBox.classList.remove('hidden');
+          } else {
+            tamperBox.classList.add('hidden');
+          }
+        } else {
+          pill.className = 'inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold bg-rose-500/20 text-rose-300 border border-rose-400/40';
+          txt.textContent = 'غير مُزامن — التسجيل مقفول أمنياً';
+          srcBadge.classList.add('hidden');
+          tamperBox.classList.add('hidden');
+          offlineBox.classList.remove('hidden');
+        }
+      }
+
+      function renderClockTick() {
+        const utcMs = getCurrentBaghdadUtcMs();
+        const timeEl = document.getElementById('baghdadTimeDisplay');
+        const periodEl = document.getElementById('baghdadPeriodDisplay');
+        const dateEl = document.getElementById('baghdadDateDisplay');
+
+        if (utcMs === null) {
+          timeEl.textContent = '--:--:--';
+          periodEl.textContent = '';
+          dateEl.textContent = 'بانتظار الاتصال بساعة بغداد العالمية...';
+          return;
+        }
+
+        const parts = formatBaghdadParts(utcMs);
+        timeEl.textContent = parts.time12;
+        periodEl.textContent = parts.periodAr;
+        dateEl.textContent = parts.displayDateAr;
+
+        // Update live camera overlay if open
+        if (!document.getElementById('cameraModal').classList.contains('hidden')) {
+          document.getElementById('camLiveTime').textContent = parts.time12Full;
+          document.getElementById('camLiveDate').textContent = parts.displayDateAr;
+        }
+
+        // Update live shift duration if selected employee is checked in
+        if (state.selectedEmployeeId) {
+          const empStatus = getEmployeeCurrentStatus(state.selectedEmployeeId);
+          if (empStatus.isCheckedIn && empStatus.lastCheckIn) {
+            const durEl = document.getElementById('activeShiftDurationText');
+            if (durEl) durEl.textContent = formatDuration(utcMs - empStatus.lastCheckIn.utcMs);
+          }
+        }
+      }
+
+      /* ==================== ATTENDANCE LOGIC (ZERO-ERROR RULES) ==================== */
+      function getEmployeeCurrentStatus(empId) {
+        // Records are stored newest-first
+        const lastRec = state.records.find(r => r.employeeId === empId);
+        if (lastRec && lastRec.type === 'in') {
+          return { isCheckedIn: true, lastCheckIn: lastRec };
+        }
+        return { isCheckedIn: false, lastCheckIn: null };
+      }
+
+      function computeLateness(baghdadParts) {
+        const [sh, sm] = (state.settings.shiftStart || '08:00').split(':').map(Number);
+        if (!Number.isFinite(sh) || !Number.isFinite(sm)) return { isLate: false, lateMinutes: 0 };
+        const shiftTotal = sh * 60 + sm + (Number(state.settings.graceMinutes) || 0);
+        const actualTotal = baghdadParts.hours24 * 60 + baghdadParts.minutes;
+        if (actualTotal > shiftTotal) {
+          return { isLate: true, lateMinutes: actualTotal - (sh * 60 + sm) };
+        }
+        return { isLate: false, lateMinutes: 0 };
+      }
+
+      function generateVerificationCode(utcMs, empId, type) {
+        const raw = `${utcMs}-${empId}-${type}-${state.settings.labName}`;
+        let hash = 5381;
+        for (let i = 0; i < raw.length; i++) {
+          hash = ((hash << 5) + hash) ^ raw.charCodeAt(i);
+        }
+        const hex = (hash >>> 0).toString(16).toUpperCase().padStart(6, '0').slice(0, 6);
+        return `USR-${hex}`;
+      }
+
+      /* ==================== AUDIO SHUTTER EFFECT ==================== */
+      function playShutterSound() {
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+          const ctx = new AudioCtx();
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(950, ctx.currentTime);
+          osc.frequency.exponentialRampToValueAtTime(180, ctx.currentTime + 0.08);
+          gain.gain.setValueAtTime(0.22, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.09);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start();
+          osc.stop(ctx.currentTime + 0.1);
+        } catch (err) {
+          // Ignore audio errors
+        }
+      }
+
+      /* ==================== FRONT CAMERA & SELFIE CAPTURE ==================== */
+      async function initiateAttendanceAction(type) {
+        if (!state.selectedEmployeeId) {
+          showToast('يرجى اختيار اسم الموظف أولاً', 'error');
+          return;
+        }
+
+        // Strict lock check: must have synced Baghdad World Clock
+        if (!state.clock.synced) {
+          showToast('لا يمكن التسجيل قبل المزامنة مع الساعة العالمية لبغداد!', 'error');
+          await syncBaghdadWorldClock(false);
+          if (!state.clock.synced) return;
+        }
+
+        // Anti-error state check
+        const status = getEmployeeCurrentStatus(state.selectedEmployeeId);
+        if (type === 'in' && status.isCheckedIn) {
+          showToast('الموظف مسجّل حضور بالفعل! يجب تسجيل الانصراف أولاً.', 'error');
+          return;
+        }
+        if (type === 'out' && !status.isCheckedIn) {
+          showToast('لا يمكن تسجيل الانصراف قبل تسجيل الحضور أولاً!', 'error');
+          return;
+        }
+
+        // Fresh live background re-sync right before opening camera
+        syncBaghdadWorldClock(true);
+
+        const emp = state.employees.find(e => e.id === state.selectedEmployeeId);
+        if (!emp) return;
+
+        state.camera.pendingAction = type;
+        const modal = document.getElementById('cameraModal');
+        const badge = document.getElementById('camActionBadge');
+        const nameEl = document.getElementById('camEmpName');
+        const labEl = document.getElementById('camLiveLabName');
+
+        nameEl.textContent = emp.name;
+        labEl.textContent = state.settings.labName;
+
+        if (type === 'in') {
+          badge.className = 'px-2.5 py-1 rounded-full text-xs font-extrabold shrink-0 bg-emerald-500/20 text-emerald-300 border border-emerald-400/40';
+          badge.textContent = 'تسجيل حضور';
+        } else {
+          badge.className = 'px-2.5 py-1 rounded-full text-xs font-extrabold shrink-0 bg-rose-500/20 text-rose-300 border border-rose-400/40';
+          badge.textContent = 'تسجيل انصراف';
+        }
+
+        modal.classList.remove('hidden');
+        renderClockTick();
+        await startFrontCamera();
+      }
+
+      async function startFrontCamera() {
+        const video = document.getElementById('cameraVideo');
+        const errBox = document.getElementById('cameraErrorBox');
+        const errTxt = document.getElementById('cameraErrorText');
+        const captureBtn = document.getElementById('btnCaptureSelfie');
+
+        errBox.classList.add('hidden');
+        captureBtn.disabled = true;
+        stopCameraStream();
+
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          errTxt.textContent = 'المتصفح الحالي لا يدعم الوصول المباشر للكاميرا، أو يجب فتح التطبيق عبر رابط آمن (HTTPS) أو على هاتفك مباشرة.';
+          errBox.classList.remove('hidden');
+          return;
+        }
+
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({
+            video: {
+              facingMode: { ideal: 'user' },
+              width: { ideal: 1280 },
+              height: { ideal: 960 }
+            },
+            audio: false
+          });
+          state.camera.stream = stream;
+          video.srcObject = stream;
+          await video.play();
+          captureBtn.disabled = false;
+        } catch (err) {
+          let msg = 'يرجى السماح للتطبيق باستخدام الكاميرا الأمامية من إعدادات المتصفح أو الهاتف لالتقاط سيلفي التوثيق.';
+          if (err && err.name === 'NotFoundError') {
+            msg = 'لم يتم العثور على كاميرا أمامية متصلة بهذا الجهاز.';
+          } else if (err && err.name === 'NotAllowedError') {
+            msg = 'تم رفض إذن الكاميرا. يرجى النقر على أيقونة القفل في شريط العنوان وتفعيل إذن الكاميرا ثم إعادة المحاولة.';
+          }
+          errTxt.textContent = msg;
+          errBox.classList.remove('hidden');
+        }
+      }
+
+      function stopCameraStream() {
+        if (state.camera.countdownTimer) {
+          clearInterval(state.camera.countdownTimer);
+          state.camera.countdownTimer = null;
+        }
+        document.getElementById('cameraCountdown').classList.add('hidden');
+        if (state.camera.stream) {
+          state.camera.stream.getTracks().forEach(t => t.stop());
+          state.camera.stream = null;
+        }
+        const video = document.getElementById('cameraVideo');
+        if (video) video.srcObject = null;
+      }
+
+      function closeCameraModal() {
+        stopCameraStream();
+        document.getElementById('cameraModal').classList.add('hidden');
+        state.camera.pendingAction = null;
+      }
+
+      function handleCaptureClick() {
+        const useCountdown = document.getElementById('chkCountdown').checked;
+        if (!useCountdown) {
+          executeSelfieCapture();
+          return;
+        }
+
+        const overlay = document.getElementById('cameraCountdown');
+        const numEl = document.getElementById('cameraCountdownNum');
+        const btn = document.getElementById('btnCaptureSelfie');
+        let count = 3;
+        btn.disabled = true;
+        numEl.textContent = String(count);
+        overlay.classList.remove('hidden');
+
+        state.camera.countdownTimer = setInterval(() => {
+          count--;
+          if (count > 0) {
+            numEl.textContent = String(count);
+          } else {
+            clearInterval(state.camera.countdownTimer);
+            state.camera.countdownTimer = null;
+            overlay.classList.add('hidden');
+            btn.disabled = false;
+            executeSelfieCapture();
+          }
+        }, 850);
+      }
+
+      function executeSelfieCapture() {
+        const video = document.getElementById('cameraVideo');
+        if (!video || !video.videoWidth || !video.videoHeight) {
+          showToast('الكاميرا غير جاهزة بعد، يرجى الانتظار لحظة', 'error');
+          return;
+        }
+
+        const utcMs = getCurrentBaghdadUtcMs();
+        if (utcMs === null) {
+          showToast('فُقدت المزامنة مع ساعة بغداد العالمية!', 'error');
+          closeCameraModal();
+          return;
+        }
+
+        const emp = state.employees.find(e => e.id === state.selectedEmployeeId);
+        const type = state.camera.pendingAction;
+        if (!emp || !type) return;
+
+        // Flash & Shutter audio
+        playShutterSound();
+        const flashEl = document.getElementById('cameraFlash');
+        flashEl.classList.remove('hidden');
+        flashEl.classList.add('flash-overlay');
+        setTimeout(() => {
+          flashEl.classList.add('hidden');
+          flashEl.classList.remove('flash-overlay');
+        }, 360);
+
+        const parts = formatBaghdadParts(utcMs);
+        const verifyCode = generateVerificationCode(utcMs, emp.id, type);
+        const note = (document.getElementById('attendanceNoteInput').value || '').trim();
+        const empStatus = getEmployeeCurrentStatus(emp.id);
+
+        let lateInfo = { isLate: false, lateMinutes: 0 };
+        let durationMs = null;
+        if (type === 'in') {
+          lateInfo = computeLateness(parts);
+        } else if (type === 'out' && empStatus.lastCheckIn) {
+          durationMs = Math.max(0, utcMs - empStatus.lastCheckIn.utcMs);
+        }
+
+        // Draw high-res watermarked selfie on Canvas
+        const fullDataUrl = renderStampedSelfieCanvas(video, {
+          emp,
+          type,
+          parts,
+          verifyCode,
+          note,
+          lateInfo,
+          durationMs,
+          sourceName: state.clock.sourceName,
+          tamperDetected: state.clock.tamperDetected
+        });
+
+        // Create smaller thumbnail for localStorage history
+        const thumbDataUrl = createThumbnail(fullDataUrl, 360);
+
+        const record = {
+          id: 'rec_' + utcMs + '_' + Math.random().toString(36).slice(2, 6),
+          employeeId: emp.id,
+          employeeName: emp.name,
+          employeeRole: emp.role,
+          type,
+          utcMs,
+          isoDate: parts.isoDate,
+          displayDateAr: parts.displayDateAr,
+          time12Full: parts.time12Full,
+          time24: parts.time24,
+          verifyCode,
+          note,
+          isLate: lateInfo.isLate,
+          lateMinutes: lateInfo.lateMinutes,
+          durationMs,
+          sourceName: state.clock.sourceName,
+          tamperDetected: state.clock.tamperDetected,
+          photoThumb: thumbDataUrl
+        };
+
+        state.records.unshift(record);
+        saveStorage(STORAGE_KEYS.RECORDS, state.records);
+
+        // Clear note input
+        document.getElementById('attendanceNoteInput').value = '';
+
+        // Close camera and show stamped result + WhatsApp dispatch
+        closeCameraModal();
+
+        const reportText = buildWhatsAppReportText(record);
+        const fileName = `${type === 'in' ? 'حضور' : 'انصراف'}_${emp.name.replace(/\s+/g, '_')}_${parts.isoDate}_${parts.time24.replace(/:/g, '-')}.png`;
+        state.lastCapture = {
+          record,
+          fullDataUrl,
+          reportText,
+          fileName
+        };
+
+        renderAll();
+        openResultModal();
+      }
+
+      function renderStampedSelfieCanvas(video, info) {
+        const canvas = document.getElementById('stampCanvas');
+        const targetW = 1080;
+        const aspect = video.videoHeight / video.videoWidth;
+        const photoH = Math.round(targetW * aspect);
+        const topBarH = 106;
+        const bottomBarH = 220;
+        canvas.width = targetW;
+        canvas.height = topBarH + photoH + bottomBarH;
+
+        const ctx = canvas.getContext('2d');
+        const isIn = info.type === 'in';
+        const accentColor = isIn ? '#10b981' : '#f43f5e';
+        const accentDark = isIn ? '#064e3b' : '#881337';
+
+        // 1. Top Header Bar
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(0, 0, targetW, topBarH);
+        ctx.fillStyle = accentColor;
+        ctx.fillRect(0, topBarH - 6, targetW, 6);
+
+        // Lab name (Right aligned for RTL)
+        ctx.direction = 'rtl';
+        ctx.textAlign = 'right';
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 34px "Segoe UI", Tahoma, Arial, sans-serif';
+        ctx.fillText(state.settings.labName, targetW - 36, 52);
+
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = 'bold 20px "Segoe UI", Tahoma, Arial, sans-serif';
+        ctx.fillText('توثيق الحضور والانصراف — الساعة العالمية لبغداد (UTC+3)', targetW - 36, 86);
+
+        // Action Pill on Top-Left
+        const badgeW = 240;
+        const badgeH = 56;
+        ctx.fillStyle = accentColor;
+        drawRoundedRect(ctx, 32, 24, badgeW, badgeH, 16);
+        ctx.fill();
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 28px "Segoe UI", Tahoma, Arial, sans-serif';
+        ctx.fillText(isIn ? '✓ تسجيل حضور' : '✕ تسجيل انصراف', 32 + badgeW / 2, 62);
+
+        // 2. Selfie Photo (mirrored to match preview naturally)
+        ctx.save();
+        ctx.translate(targetW, topBarH);
+        ctx.scale(-1, 1);
+        ctx.drawImage(video, 0, 0, targetW, photoH);
+        ctx.restore();
+
+        // Subtle verification watermark on photo corner
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.72)';
+        drawRoundedRect(ctx, 28, topBarH + 22, 265, 44, 12);
+        ctx.fill();
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#5eead4';
+        ctx.font = 'bold 20px monospace';
+        ctx.fillText(`ID: ${info.verifyCode}`, 28 + 132, topBarH + 51);
+
+        // 3. Bottom Stamp Banner
+        const bY = topBarH + photoH;
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(0, bY, targetW, bottomBarH);
+        ctx.fillStyle = accentColor;
+        ctx.fillRect(0, bY, targetW, 6);
+
+        // Employee info (Right side)
+        ctx.textAlign = 'right';
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 38px "Segoe UI", Tahoma, Arial, sans-serif';
+        ctx.fillText(info.emp.name, targetW - 36, bY + 58);
+
+        ctx.fillStyle = '#cbd5e1';
+        ctx.font = 'bold 23px "Segoe UI", Tahoma, Arial, sans-serif';
+        let subLine = info.emp.role;
+        if (isIn && info.lateInfo.isLate) {
+          subLine += `  •  تأخير ${info.lateInfo.lateMinutes} دقيقة`;
+        } else if (!isIn && info.durationMs !== null) {
+          subLine += `  •  مدة الدوام: ${formatDuration(info.durationMs)}`;
+        }
+        ctx.fillText(subLine, targetW - 36, bY + 98);
+
+        // Date (Right side)
+        ctx.fillStyle = '#5eead4';
+        ctx.font = 'bold 25px "Segoe UI", Tahoma, Arial, sans-serif';
+        ctx.fillText(info.parts.displayDateAr, targetW - 36, bY + 142);
+
+        // World Clock Time Box (Left side)
+        ctx.fillStyle = accentDark;
+        drawRoundedRect(ctx, 32, bY + 26, 340, 118, 18);
+        ctx.fill();
+        ctx.strokeStyle = accentColor;
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 46px monospace';
+        ctx.fillText(info.parts.time12, 32 + 170, bY + 84);
+
+        ctx.fillStyle = '#e2e8f0';
+        ctx.font = 'bold 22px "Segoe UI", Tahoma, Arial, sans-serif';
+        ctx.fillText(`${info.parts.periodAr}  |  ${info.parts.time24}`, 32 + 170, bY + 122);
+
+        // Footer integrity line
+        ctx.fillStyle = 'rgba(255,255,255,0.08)';
+        ctx.fillRect(0, bY + 168, targetW, 52);
+        ctx.textAlign = 'right';
+        ctx.fillStyle = info.tamperDetected ? '#fcd34d' : '#94a3b8';
+        ctx.font = 'bold 18px "Segoe UI", Tahoma, Arial, sans-serif';
+        const integrityMsg = info.tamperDetected
+          ? `تنبيه أمني: ساعة الجهاز مختلفة وتم تجاهلها — المصدر المعتمد: ${info.sourceName}`
+          : `وقت موثّق من الساعة العالمية لبغداد (${info.sourceName}) — وقت الجهاز غير معتمد`;
+        ctx.fillText(integrityMsg, targetW - 36, bY + 201);
+
+        return canvas.toDataURL('image/png', 0.92);
+      }
+
+      function drawRoundedRect(ctx, x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.lineTo(x + w - r, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+        ctx.lineTo(x + w, y + h - r);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+        ctx.lineTo(x + r, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+        ctx.lineTo(x, y + r);
+        ctx.quadraticCurveTo(x, y, x + r, y);
+        ctx.closePath();
+      }
+
+      function createThumbnail(dataUrl, maxWidth) {
+        try {
+          const srcCanvas = document.getElementById('stampCanvas');
+          const ratio = maxWidth / srcCanvas.width;
+          const tCanvas = document.createElement('canvas');
+          tCanvas.width = maxWidth;
+          tCanvas.height = Math.round(srcCanvas.height * ratio);
+          const tCtx = tCanvas.getContext('2d');
+          tCtx.drawImage(srcCanvas, 0, 0, tCanvas.width, tCanvas.height);
+          return tCanvas.toDataURL('image/jpeg', 0.72);
+        } catch (err) {
+          return '';
+        }
+      }
+
+      /* ==================== WHATSAPP & SHARING ==================== */
+      function sanitizeWhatsAppNumber(phone) {
+        return String(phone || '').replace(/[^\d]/g, '');
+      }
+
+      function buildWhatsAppReportText(rec) {
+        const title = rec.type === 'in' ? '✅ *تسجيل حضور موظف*' : '🔴 *تسجيل انصراف موظف*';
+        const lines = [
+          `🏥 *${state.settings.labName}*`,
+          title,
+          `━━━━━━━━━━━━━━━━━━`,
+          `👤 *الموظف:* ${rec.employeeName}`,
+          `💼 *الصفة:* ${rec.employeeRole}`,
+          `🕒 *وقت بغداد العالمي:* ${rec.time12Full} (${rec.time24})`,
+          `📅 *التاريخ:* ${rec.displayDateAr}`,
+          `🌍 *مصدر الوقت:* ${rec.sourceName} (UTC+3)`
+        ];
+
+        if (rec.type === 'in') {
+          lines.push(rec.isLate
+            ? `⚠️ *الحالة:* متأخر (${rec.lateMinutes} دقيقة عن موعد ${state.settings.shiftStart})`
+            : `✨ *الحالة:* حضور في الوقت المحدد`);
+        } else if (rec.durationMs !== null) {
+          lines.push(`⏱️ *مدة الدوام الفعلية:* ${formatDuration(rec.durationMs)}`);
+        }
+
+        if (rec.note) {
+          lines.push(`📝 *ملاحظة:* ${rec.note}`);
+        }
+        if (rec.tamperDetected) {
+          lines.push(`🛡️ *تنبيه أمني:* ساعة جهاز الموظف كانت مختلفة عن توقيت بغداد وتم تجاهلها بالكامل.`);
+        }
+        lines.push(`🔐 *كود التحقق:* ${rec.verifyCode}`);
+        lines.push(`📸 _مرفق صورة السيلفي المختومة بالوقت والتاريخ._`);
+        return lines.join('\n');
+      }
+
+      function dataUrlToFile(dataUrl, fileName) {
+        const arr = dataUrl.split(',');
+        const mime = (arr[0].match(/:(.*?);/) || [])[1] || 'image/png';
+        const bstr = atob(arr[1]);
+        let n = bstr.length;
+        const u8arr = new Uint8Array(n);
+        while (n--) u8arr[n] = bstr.charCodeAt(n);
+        return new File([u8arr], fileName, { type: mime });
+      }
+
+      function downloadDataUrl(dataUrl, fileName) {
+        const a = document.createElement('a');
+        a.href = dataUrl;
+        a.download = fileName;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+      }
+
+      function openResultModal() {
+        if (!state.lastCapture) return;
+        const modal = document.getElementById('resultModal');
+        const img = document.getElementById('stampedPhotoPreview');
+        const phoneSpan = document.getElementById('modalManagerPhone');
+        const nativeShareBtn = document.getElementById('btnNativeShareWA');
+
+        img.src = state.lastCapture.fullDataUrl;
+        phoneSpan.textContent = state.settings.managerPhone;
+
+        // Show native share button if device supports sharing files (Android/iOS)
+        let canShareFiles = false;
+        try {
+          const testFile = dataUrlToFile(state.lastCapture.fullDataUrl, state.lastCapture.fileName);
+          if (navigator.canShare && navigator.canShare({ files: [testFile] })) {
+            canShareFiles = true;
+          }
+        } catch (err) {
+          canShareFiles = false;
+        }
+
+        if (canShareFiles) {
+          nativeShareBtn.classList.remove('hidden');
+        } else {
+          nativeShareBtn.classList.add('hidden');
+        }
+
+        modal.classList.remove('hidden');
+      }
+
+      async function shareNativeWithPhoto() {
+        if (!state.lastCapture) return;
+        try {
+          const file = dataUrlToFile(state.lastCapture.fullDataUrl, state.lastCapture.fileName);
+          await navigator.share({
+            files: [file],
+            title: state.settings.labName,
+            text: state.lastCapture.reportText
+          });
+          showToast('تمت المشاركة بنجاح', 'success');
+        } catch (err) {
+          if (err && err.name !== 'AbortError') {
+            sendDirectWhatsApp(state.lastCapture.reportText, state.lastCapture.fullDataUrl, state.lastCapture.fileName);
+          }
+        }
+      }
+
+      function sendDirectWhatsApp(text, dataUrl, fileName) {
+        if (dataUrl && fileName) {
+          downloadDataUrl(dataUrl, fileName);
+        }
+        const phone = sanitizeWhatsAppNumber(state.settings.managerPhone);
+        const url = `https://wa.me/${phone}?text=${encodeURIComponent(text)}`;
+        window.open(url, '_blank', 'noopener,noreferrer');
+        showToast('تم حفظ الصورة المختومة وفتح واتساب المدير', 'success');
+      }
+
+      function copyTextFallback(text) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(() => {
+            showToast('تم نسخ نص التقرير بنجاح', 'success');
+          }).catch(() => legacyCopy(text));
+        } else {
+          legacyCopy(text);
+        }
+      }
+
+      function legacyCopy(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast('تم نسخ نص التقرير بنجاح', 'success');
+        } catch (err) {
+          showToast('تعذّر النسخ التلقائي', 'error');
+        }
+        document.body.removeChild(ta);
+      }
+
+      /* ==================== UI RENDERING ==================== */
+      function renderAll() {
+        document.getElementById('headerLabName').textContent = state.settings.labName;
+        document.getElementById('actionManagerPhoneDisplay').textContent = state.settings.managerPhone;
+        renderEmployeeCards();
+        renderEmployeeActionPanel();
+        renderTodayLog();
+        renderAdminPanel();
+        lucide.createIcons();
+      }
+
+      function renderEmployeeCards() {
+        const grid = document.getElementById('employeeCardsGrid');
+        const q = (document.getElementById('employeeSearchInput').value || '').trim().toLowerCase();
+        const filtered = state.employees.filter(e =>
+          e.name.toLowerCase().includes(q) || e.role.toLowerCase().includes(q)
+        );
+
+        if (filtered.length === 0) {
+          grid.innerHTML = `<div class="col-span-full py-8 text-center text-xs text-slate-500 bg-slate-50 rounded-2xl border border-dashed border-slate-200">لا يوجد موظف مطابق للبحث. يمكنك إضافة الموظفين من لوحة المدير.</div>`;
+          return;
+        }
+
+        grid.innerHTML = filtered.map(emp => {
+          const st = getEmployeeCurrentStatus(emp.id);
+          const isSelected = state.selectedEmployeeId === emp.id;
+          const initials = emp.name.trim().slice(0, 2);
+
+          return `
+            <button type="button" data-emp-id="${escapeHtml(emp.id)}" class="emp-select-card text-right p-3.5 rounded-2xl border-2 transition-all flex items-center justify-between gap-3 ${
+              isSelected
+                ? 'border-teal-600 bg-teal-50/70 shadow-md shadow-teal-600/10'
+                : 'border-slate-200/80 bg-white hover:border-teal-300 hover:bg-slate-50'
+            }">
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="w-11 h-11 rounded-xl font-extrabold text-sm flex items-center justify-center shrink-0 ${
+                  st.isCheckedIn ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-slate-700'
+                }">${escapeHtml(initials)}</div>
+                <div class="min-w-0">
+                  <p class="font-extrabold text-slate-900 text-sm truncate">${escapeHtml(emp.name)}</p>
+                  <p class="text-[11px] text-slate-500 truncate">${escapeHtml(emp.role)}</p>
+                </div>
+              </div>
+              <span class="shrink-0 text-[10px] font-extrabold px-2.5 py-1 rounded-full ${
+                st.isCheckedIn
+                  ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
+                  : 'bg-slate-100 text-slate-600 border border-slate-200'
+              }">${st.isCheckedIn ? 'داخل الدوام' : 'خارج الدوام'}</span>
+            </button>
+          `;
+        }).join('');
+      }
+
+      function renderEmployeeActionPanel() {
+        const emptyEl = document.getElementById('actionEmptyState');
+        const activeEl = document.getElementById('actionActiveCard');
+        const emp = state.employees.find(e => e.id === state.selectedEmployeeId);
+
+        if (!emp) {
+          emptyEl.classList.remove('hidden');
+          activeEl.classList.add('hidden');
+          return;
+        }
+
+        emptyEl.classList.add('hidden');
+        activeEl.classList.remove('hidden');
+
+        const st = getEmployeeCurrentStatus(emp.id);
+        document.getElementById('selectedEmpAvatar').textContent = emp.name.trim().slice(0, 2);
+        document.getElementById('selectedEmpName').textContent = emp.name;
+        document.getElementById('selectedEmpRole').textContent = emp.role;
+
+        const badge = document.getElementById('selectedEmpStatusBadge');
+        const shiftBox = document.getElementById('activeShiftInfoBox');
+        const btnIn = document.getElementById('btnStartCheckIn');
+        const btnOut = document.getElementById('btnStartCheckOut');
+
+        if (st.isCheckedIn) {
+          badge.className = 'shrink-0 text-xs font-bold px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200';
+          badge.textContent = 'داخل الدوام حالياً';
+          shiftBox.classList.remove('hidden');
+          document.getElementById('activeCheckInTimeText').textContent = st.lastCheckIn.time12Full;
+          const nowUtc = getCurrentBaghdadUtcMs();
+          document.getElementById('activeShiftDurationText').textContent = nowUtc !== null
+            ? formatDuration(nowUtc - st.lastCheckIn.utcMs)
+            : '--';
+
+          btnIn.classList.add('hidden');
+          btnOut.classList.remove('hidden');
+          btnOut.disabled = !state.clock.synced;
+        } else {
+          badge.className = 'shrink-0 text-xs font-bold px-3 py-1 rounded-full bg-slate-200 text-slate-700';
+          badge.textContent = 'خارج الدوام';
+          shiftBox.classList.add('hidden');
+
+          btnIn.classList.remove('hidden');
+          btnOut.classList.add('hidden');
+          btnIn.disabled = !state.clock.synced;
+        }
+      }
+
+      function renderTodayLog() {
+        const utcMs = getCurrentBaghdadUtcMs();
+        const todayIso = utcMs !== null ? formatBaghdadParts(utcMs).isoDate : null;
+        const todayRecords = todayIso
+          ? state.records.filter(r => r.isoDate === todayIso)
+          : state.records.slice(0, 20);
+
+        document.getElementById('todayCountBadge').textContent = String(todayRecords.length);
+
+        // KPIs
+        const inNowCount = state.employees.filter(e => getEmployeeCurrentStatus(e.id).isCheckedIn).length;
+        const lateCount = todayRecords.filter(r => r.type === 'in' && r.isLate).length;
+        const outCount = todayRecords.filter(r => r.type === 'out').length;
+
+        document.getElementById('kpiInNow').textContent = String(inNowCount);
+        document.getElementById('kpiTotalToday').textContent = String(todayRecords.length);
+        document.getElementById('kpiLateToday').textContent = String(lateCount);
+        document.getElementById('kpiCompletedToday').textContent = String(outCount);
+
+        const emptyEl = document.getElementById('todayEmptyState');
+        const tableWrap = document.getElementById('todayTableWrapper');
+        const tbody = document.getElementById('todayTableBody');
+
+        if (todayRecords.length === 0) {
+          emptyEl.classList.remove('hidden');
+          tableWrap.classList.add('hidden');
+          return;
+        }
+
+        emptyEl.classList.add('hidden');
+        tableWrap.classList.remove('hidden');
+
+        tbody.innerHTML = todayRecords.map(rec => {
+          const isIn = rec.type === 'in';
+          const statusHtml = isIn
+            ? (rec.isLate
+                ? `<span class="text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full text-[11px] font-bold">متأخر ${rec.lateMinutes} د</span>`
+                : `<span class="text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full text-[11px] font-bold">في الوقت</span>`)
+            : `<span class="text-teal-700 bg-teal-50 border border-teal-200 px-2 py-0.5 rounded-full text-[11px] font-bold">${rec.durationMs !== null ? formatDuration(rec.durationMs) : 'تم الانصراف'}</span>`;
+
+          return `
+            <tr class="hover:bg-slate-50/80 transition">
+              <td class="py-2.5 px-4">
+                ${rec.photoThumb
+                  ? `<button type="button" data-preview-rec="${escapeHtml(rec.id)}" class="btn-preview-photo w-12 h-12 rounded-xl overflow-hidden border border-slate-200 shadow-sm hover:scale-105 transition block"><img src="${rec.photoThumb}" alt="سيلفي" class="w-full h-full object-cover"></button>`
+                  : `<span class="text-[11px] text-slate-400">محفوظة</span>`}
+              </td>
+              <td class="py-2.5 px-4">
+                <p class="font-bold text-slate-900">${escapeHtml(rec.employeeName)}</p>
+                <p class="text-[11px] text-slate-500">${escapeHtml(rec.employeeRole)}</p>
+              </td>
+              <td class="py-2.5 px-4">
+                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-extrabold ${
+                  isIn ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'
+                }">${isIn ? 'حضور' : 'انصراف'}</span>
+              </td>
+              <td class="py-2.5 px-4 font-bold tabular-nums text-slate-800">${escapeHtml(rec.time12Full)}</td>
+              <td class="py-2.5 px-4">${statusHtml}</td>
+              <td class="py-2.5 px-4 font-mono text-xs text-slate-500">${escapeHtml(rec.verifyCode)}</td>
+              <td class="py-2.5 px-4">
+                <button type="button" data-resend-rec="${escapeHtml(rec.id)}" class="btn-resend-wa inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold text-xs border border-emerald-200 transition">
+                  <i data-lucide="send" class="w-3.5 h-3.5"></i>
+                  <span>واتساب</span>
+                </button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      function renderAdminPanel() {
+        const lockScreen = document.getElementById('adminLockScreen');
+        const unlocked = document.getElementById('adminUnlockedContent');
+
+        if (!state.adminUnlocked) {
+          lockScreen.classList.remove('hidden');
+          unlocked.classList.add('hidden');
+          return;
+        }
+
+        lockScreen.classList.add('hidden');
+        unlocked.classList.remove('hidden');
+
+        // Settings form values
+        document.getElementById('settingLabName').value = state.settings.labName;
+        document.getElementById('settingManagerPhone').value = state.settings.managerPhone;
+        document.getElementById('settingShiftStart').value = state.settings.shiftStart;
+        document.getElementById('settingGraceMins').value = state.settings.graceMinutes;
+        document.getElementById('settingAdminPin').value = state.settings.adminPin;
+
+        // Employees list
+        const empList = document.getElementById('adminEmployeesList');
+        if (state.employees.length === 0) {
+          empList.innerHTML = '<div class="p-4 text-center text-xs text-slate-500">لا يوجد موظفون مضافون حالياً.</div>';
+        } else {
+          empList.innerHTML = state.employees.map(emp => `
+            <div class="p-3.5 flex items-center justify-between gap-3 bg-white hover:bg-slate-50">
+              <div class="min-w-0">
+                <p class="font-bold text-slate-900 text-sm truncate">${escapeHtml(emp.name)}</p>
+                <p class="text-xs text-slate-500 truncate">${escapeHtml(emp.role)}</p>
+              </div>
+              <button type="button" data-del-emp="${escapeHtml(emp.id)}" class="btn-del-emp p-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 transition" title="حذف الموظف">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+              </button>
+            </div>
+          `).join('');
+        }
+
+        // Archive employee filter dropdown
+        const empFilter = document.getElementById('archiveEmpFilter');
+        const prevVal = empFilter.value || 'all';
+        empFilter.innerHTML = '<option value="all">جميع الموظفين</option>' +
+          state.employees.map(e => `<option value="${escapeHtml(e.id)}">${escapeHtml(e.name)}</option>`).join('');
+        empFilter.value = Array.from(empFilter.options).some(o => o.value === prevVal) ? prevVal : 'all';
+
+        renderArchiveTable();
+      }
+
+      function renderArchiveTable() {
+        const empFilterVal = document.getElementById('archiveEmpFilter').value;
+        const dateFilterVal = document.getElementById('archiveDateFilter').value;
+        const tbody = document.getElementById('archiveTableBody');
+
+        const filtered = state.records.filter(r => {
+          if (empFilterVal !== 'all' && r.employeeId !== empFilterVal) return false;
+          if (dateFilterVal && r.isoDate !== dateFilterVal) return false;
+          return true;
+        });
+
+        if (filtered.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="7" class="py-8 text-center text-xs text-slate-500">لا توجد سجلات مطابقة للبحث.</td></tr>';
+          return;
+        }
+
+        tbody.innerHTML = filtered.map(rec => `
+          <tr class="hover:bg-slate-50">
+            <td class="py-2.5 px-3 font-semibold text-slate-700 tabular-nums">${escapeHtml(rec.isoDate)}</td>
+            <td class="py-2.5 px-3 font-bold text-slate-900">${escapeHtml(rec.employeeName)}</td>
+            <td class="py-2.5 px-3">
+              <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${rec.type === 'in' ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">
+                ${rec.type === 'in' ? 'حضور' : 'انصراف'}
+              </span>
+            </td>
+            <td class="py-2.5 px-3 tabular-nums font-bold">${escapeHtml(rec.time12Full)}</td>
+            <td class="py-2.5 px-3 text-xs text-slate-600">
+              ${rec.durationMs !== null ? formatDuration(rec.durationMs) : (rec.isLate ? `متأخر ${rec.lateMinutes} د` : 'في الوقت')}
+              ${rec.note ? ` — ${escapeHtml(rec.note)}` : ''}
+            </td>
+            <td class="py-2.5 px-3 font-mono text-xs text-slate-500">${escapeHtml(rec.verifyCode)}</td>
+            <td class="py-2.5 px-3">
+              ${rec.photoThumb
+                ? `<button type="button" data-preview-rec="${escapeHtml(rec.id)}" class="btn-preview-photo text-teal-600 hover:text-teal-800 font-bold text-xs underline">معاينة</button>`
+                : `<span class="text-slate-400 text-xs">—</span>`}
+            </td>
+          </tr>
+        `).join('');
+      }
+
+      /* ==================== EXPORTS & SUMMARY ==================== */
+      function exportRecordsCsv() {
+        if (state.records.length === 0) {
+          showToast('لا توجد سجلات للتصدير حالياً', 'error');
+          return;
+        }
+        const headers = ['التاريخ (بغداد)', 'الموظف', 'الصفة', 'نوع الحركة', 'الوقت (12 ساعة)', 'الوقت (24 ساعة)', 'التأخير (دقيقة)', 'مدة الدوام', 'ملاحظة', 'كود التحقق', 'مصدر الوقت'];
+        const rows = state.records.map(r => [
+          r.isoDate,
+          r.employeeName,
+          r.employeeRole,
+          r.type === 'in' ? 'حضور' : 'انصراف',
+          r.time12Full,
+          r.time24,
+          r.isLate ? r.lateMinutes : 0,
+          r.durationMs !== null ? formatDuration(r.durationMs) : '',
+          r.note || '',
+          r.verifyCode,
+          r.sourceName
+        ]);
+
+        const csvContent = '\uFEFF' + [headers, ...rows]
+          .map(row => row.map(v => `"${String(v).replace(/"/g, '""')}"`).join(','))
+          .join('\n');
+
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        downloadDataUrl(url, `سجل_حضور_مختبر_الاسرة.csv`);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast('تم تصدير ملف Excel (CSV) بنجاح', 'success');
+      }
+
+      function backupJson() {
+        const payload = {
+          version: 1,
+          exportedAt: new Date().toISOString(),
+          settings: state.settings,
+          employees: state.employees,
+          records: state.records
+        };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        downloadDataUrl(url, 'Al-Usra-Attendance-Backup.json');
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast('تم حفظ النسخة الاحتياطية بنجاح', 'success');
+      }
+
+      function downloadStandaloneHtml() {
+        const html = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+        const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        downloadDataUrl(url, 'Al-Usra-Attendance.html');
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast('تم تنزيل ملف التطبيق المستقل (HTML)', 'success');
+      }
+
+      function sendDailySummaryWhatsApp() {
+        const utcMs = getCurrentBaghdadUtcMs();
+        const parts = utcMs !== null ? formatBaghdadParts(utcMs) : null;
+        const todayIso = parts ? parts.isoDate : null;
+        const todayRecs = todayIso ? state.records.filter(r => r.isoDate === todayIso) : state.records.slice(0, 20);
+
+        if (todayRecs.length === 0) {
+          showToast('لا توجد حركات اليوم لإرسالها', 'error');
+          return;
+        }
+
+        const lines = [
+          `📊 *ملخص الحضور والانصراف اليومي*`,
+          `🏥 *${state.settings.labName}*`,
+          parts ? `📅 ${parts.displayDateAr}` : '',
+          `━━━━━━━━━━━━━━━━━━`
+        ].filter(Boolean);
+
+        todayRecs.slice().reverse().forEach((r, idx) => {
+          const icon = r.type === 'in' ? '✅ حضور' : '🔴 انصراف';
+          const extra = r.type === 'in'
+            ? (r.isLate ? ` (متأخر ${r.lateMinutes}د)` : ' (في الوقت)')
+            : (r.durationMs !== null ? ` (${formatDuration(r.durationMs)})` : '');
+          lines.push(`${idx + 1}. *${r.employeeName}* — ${icon} | ${r.time12Full}${extra}`);
+        });
+
+        sendDirectWhatsApp(lines.join('\n'));
+      }
+
+      /* ==================== HELPERS & MODALS ==================== */
+      function switchTab(tab) {
+        state.activeTab = tab;
+        document.getElementById('tabCheck').classList.toggle('hidden', tab !== 'check');
+        document.getElementById('tabToday').classList.toggle('hidden', tab !== 'today');
+        document.getElementById('tabAdmin').classList.toggle('hidden', tab !== 'admin');
+
+        document.querySelectorAll('.nav-tab').forEach(btn => {
+          const active = btn.getAttribute('data-tab') === tab;
+          btn.className = active
+            ? 'nav-tab flex-1 sm:flex-initial flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all bg-teal-600 text-white shadow'
+            : 'nav-tab flex-1 sm:flex-initial flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all text-slate-300 hover:text-white hover:bg-slate-700/60';
+        });
+
+        renderAll();
+      }
+
+      function openLightbox(recId) {
+        const rec = state.records.find(r => r.id === recId);
+        if (!rec || !rec.photoThumb) return;
+        state.lightboxData = rec;
+        document.getElementById('lightboxTitle').textContent = `${rec.employeeName} — ${rec.type === 'in' ? 'حضور' : 'انصراف'} (${rec.time12Full})`;
+        document.getElementById('lightboxImg').src = rec.photoThumb;
+        document.getElementById('lightboxModal').classList.remove('hidden');
+      }
+
+      function openConfirmModal(message, onConfirm) {
+        document.getElementById('confirmModalText').textContent = message;
+        state.pendingConfirmCallback = onConfirm;
+        document.getElementById('confirmModal').classList.remove('hidden');
+      }
+
+      function showToast(message, type) {
+        const container = document.getElementById('toastContainer');
+        const el = document.createElement('div');
+        const colors = type === 'error'
+          ? 'bg-rose-600 text-white border-rose-500'
+          : type === 'success'
+            ? 'bg-emerald-600 text-white border-emerald-500'
+            : 'bg-slate-900 text-white border-slate-700';
+
+        el.className = `pointer-events-auto px-4 py-3 rounded-2xl shadow-xl border text-xs sm:text-sm font-bold text-center transition-all duration-300 ${colors}`;
+        el.textContent = message;
+        container.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = '0';
+          el.style.transform = 'translateY(-8px)';
+          setTimeout(() => el.remove(), 300);
+        }, 3400);
+      }
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      /* ==================== EVENT BINDINGS ==================== */
+      function bindEvents() {
+        // Tabs
+        document.querySelectorAll('.nav-tab').forEach(btn => {
+          btn.addEventListener('click', () => switchTab(btn.getAttribute('data-tab')));
+        });
+
+        // Clock Resync
+        document.getElementById('btnResyncClock').addEventListener('click', () => syncBaghdadWorldClock(false));
+        document.getElementById('btnRetrySyncBanner').addEventListener('click', () => syncBaghdadWorldClock(false));
+
+        // Employee Search & Selection (delegated)
+        document.getElementById('employeeSearchInput').addEventListener('input', renderEmployeeCards);
+        document.getElementById('employeeCardsGrid').addEventListener('click', (e) => {
+          const card = e.target.closest('.emp-select-card');
+          if (!card) return;
+          state.selectedEmployeeId = card.getAttribute('data-emp-id');
+          renderEmployeeCards();
+          renderEmployeeActionPanel();
+          lucide.createIcons();
+        });
+
+        // Check-In / Check-Out triggers
+        document.getElementById('btnStartCheckIn').addEventListener('click', () => initiateAttendanceAction('in'));
+        document.getElementById('btnStartCheckOut').addEventListener('click', () => initiateAttendanceAction('out'));
+
+        // Camera Modal controls
+        document.getElementById('btnCloseCamera').addEventListener('click', closeCameraModal);
+        document.getElementById('btnRetryCamera').addEventListener('click', startFrontCamera);
+        document.getElementById('btnCaptureSelfie').addEventListener('click', handleCaptureClick);
+
+        // Result Modal controls
+        document.getElementById('btnCloseResult').addEventListener('click', () => {
+          document.getElementById('resultModal').classList.add('hidden');
+        });
+        document.getElementById('btnNativeShareWA').addEventListener('click', shareNativeWithPhoto);
+        document.getElementById('btnSendDirectWA').addEventListener('click', () => {
+          if (!state.lastCapture) return;
+          sendDirectWhatsApp(state.lastCapture.reportText, state.lastCapture.fullDataUrl, state.lastCapture.fileName);
+        });
+        document.getElementById('btnDownloadStampedPhoto').addEventListener('click', () => {
+          if (!state.lastCapture) return;
+          downloadDataUrl(state.lastCapture.fullDataUrl, state.lastCapture.fileName);
+          showToast('تم حفظ الصورة المختومة في جهازك', 'success');
+        });
+        document.getElementById('btnCopyReportText').addEventListener('click', () => {
+          if (!state.lastCapture) return;
+          copyTextFallback(state.lastCapture.reportText);
+        });
+
+        // Today Log delegated clicks (preview photo / resend WA)
+        document.getElementById('todayTableBody').addEventListener('click', (e) => {
+          const prevBtn = e.target.closest('.btn-preview-photo');
+          if (prevBtn) {
+            openLightbox(prevBtn.getAttribute('data-preview-rec'));
+            return;
+          }
+          const resendBtn = e.target.closest('.btn-resend-wa');
+          if (resendBtn) {
+            const rec = state.records.find(r => r.id === resendBtn.getAttribute('data-resend-rec'));
+            if (rec) sendDirectWhatsApp(buildWhatsAppReportText(rec));
+          }
+        });
+
+        document.getElementById('btnSendDailySummaryWA').addEventListener('click', sendDailySummaryWhatsApp);
+
+        // Admin PIN
+        document.getElementById('adminPinForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const entered = (document.getElementById('adminPinInput').value || '').trim();
+          if (entered === String(state.settings.adminPin)) {
+            state.adminUnlocked = true;
+            document.getElementById('adminPinInput').value = '';
+            renderAdminPanel();
+            lucide.createIcons();
+            showToast('أهلاً بك في لوحة المدير', 'success');
+          } else {
+            showToast('الرمز السري غير صحيح', 'error');
+          }
+        });
+
+        document.getElementById('btnLockAdmin').addEventListener('click', () => {
+          state.adminUnlocked = false;
+          renderAdminPanel();
+          lucide.createIcons();
+        });
+
+        // Add Employee
+        document.getElementById('addEmployeeForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const name = document.getElementById('newEmpName').value.trim();
+          const role = document.getElementById('newEmpRole').value.trim();
+          if (!name || !role) return;
+          state.employees.push({
+            id: 'emp_' + Date.now(),
+            name,
+            role
+          });
+          saveStorage(STORAGE_KEYS.EMPLOYEES, state.employees);
+          document.getElementById('newEmpName').value = '';
+          document.getElementById('newEmpRole').value = '';
+          renderAll();
+          showToast('تمت إضافة الموظف بنجاح', 'success');
+        });
+
+        // Delete Employee (delegated)
+        document.getElementById('adminEmployeesList').addEventListener('click', (e) => {
+          const btn = e.target.closest('.btn-del-emp');
+          if (!btn) return;
+          const empId = btn.getAttribute('data-del-emp');
+          const emp = state.employees.find(x => x.id === empId);
+          if (!emp) return;
+          openConfirmModal(`هل أنت متأكد من حذف الموظف «${emp.name}» من القائمة؟`, () => {
+            state.employees = state.employees.filter(x => x.id !== empId);
+            if (state.selectedEmployeeId === empId) state.selectedEmployeeId = null;
+            saveStorage(STORAGE_KEYS.EMPLOYEES, state.employees);
+            renderAll();
+            showToast('تم حذف الموظف من القائمة', 'success');
+          });
+        });
+
+        // Save Settings
+        document.getElementById('settingsForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          state.settings.labName = document.getElementById('settingLabName').value.trim() || DEFAULT_SETTINGS.labName;
+          state.settings.managerPhone = document.getElementById('settingManagerPhone').value.trim() || DEFAULT_SETTINGS.managerPhone;
+          state.settings.shiftStart = document.getElementById('settingShiftStart').value || '08:00';
+          state.settings.graceMinutes = Math.max(0, Number(document.getElementById('settingGraceMins').value) || 0);
+          state.settings.adminPin = document.getElementById('settingAdminPin').value.trim() || '1234';
+          saveStorage(STORAGE_KEYS.SETTINGS, state.settings);
+          renderAll();
+          showToast('تم حفظ إعدادات المختبر والواتساب بنجاح', 'success');
+        });
+
+        // Archive filters & exports
+        document.getElementById('archiveEmpFilter').addEventListener('change', renderArchiveTable);
+        document.getElementById('archiveDateFilter').addEventListener('change', renderArchiveTable);
+        document.getElementById('btnClearArchiveFilters').addEventListener('click', () => {
+          document.getElementById('archiveEmpFilter').value = 'all';
+          document.getElementById('archiveDateFilter').value = '';
+          renderArchiveTable();
+        });
+        document.getElementById('archiveTableBody').addEventListener('click', (e) => {
+          const prevBtn = e.target.closest('.btn-preview-photo');
+          if (prevBtn) openLightbox(prevBtn.getAttribute('data-preview-rec'));
+        });
+
+        document.getElementById('btnExportCsv').addEventListener('click', exportRecordsCsv);
+        document.getElementById('btnBackupJson').addEventListener('click', backupJson);
+        document.getElementById('btnDownloadAppHtml').addEventListener('click', downloadStandaloneHtml);
+
+        document.getElementById('restoreJsonInput').addEventListener('change', (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            try {
+              const data = JSON.parse(reader.result);
+              if (data.settings) state.settings = Object.assign({}, DEFAULT_SETTINGS, data.settings);
+              if (Array.isArray(data.employees)) state.employees = data.employees;
+              if (Array.isArray(data.records)) state.records = data.records;
+              saveStorage(STORAGE_KEYS.SETTINGS, state.settings);
+              saveStorage(STORAGE_KEYS.EMPLOYEES, state.employees);
+              saveStorage(STORAGE_KEYS.RECORDS, state.records);
+              renderAll();
+              showToast('تمت استعادة النسخة الاحتياطية بنجاح', 'success');
+            } catch (err) {
+              showToast('ملف النسخة الاحتياطية غير صالح', 'error');
+            }
+          };
+          reader.readAsText(file);
+          e.target.value = '';
+        });
+
+        // Lightbox controls
+        document.getElementById('btnCloseLightbox').addEventListener('click', () => {
+          document.getElementById('lightboxModal').classList.add('hidden');
+        });
+        document.getElementById('btnLightboxDownload').addEventListener('click', () => {
+          if (!state.lightboxData || !state.lightboxData.photoThumb) return;
+          downloadDataUrl(state.lightboxData.photoThumb, `صورة_${state.lightboxData.employeeName}_${state.lightboxData.isoDate}.jpg`);
+        });
+
+        // Confirm modal controls
+        document.getElementById('btnConfirmCancel').addEventListener('click', () => {
+          document.getElementById('confirmModal').classList.add('hidden');
+          state.pendingConfirmCallback = null;
+        });
+        document.getElementById('btnConfirmProceed').addEventListener('click', () => {
+          document.getElementById('confirmModal').classList.add('hidden');
+          if (typeof state.pendingConfirmCallback === 'function') {
+            state.pendingConfirmCallback();
+          }
+          state.pendingConfirmCallback = null;
+        });
+      }
+
+      /* ==================== INIT ==================== */
+      function init() {
+        bindEvents();
+        renderAll();
+        syncBaghdadWorldClock(true);
+
+        // Update clock display every 500ms using monotonic performance.now()
+        setInterval(renderClockTick, 500);
+
+        // Silent background re-verification every 5 minutes
+        setInterval(() => syncBaghdadWorldClock(true), 5 * 60 * 1000);
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+      } else {
+        init();
+      }
+    })();
+  </script>
+</body>
+</html>
